@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iDeCo 受取シミュレーター</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0e1a;color:#e8e4d9;font-family:'Noto Serif JP',Georgia,serif;padding:32px 16px;min-height:100vh}
+h1{font-size:26px;font-weight:300;letter-spacing:.02em}
+.gold{color:#c9a84c}.red{color:#e05555}.green{color:#4caf88}
+.card{background:#111828;border:1px solid #1e2840;border-radius:12px;padding:24px;margin-bottom:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid2s{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:580px){.grid2,.grid2s{grid-template-columns:1fr}}
+.badge{background:linear-gradient(135deg,#1a2535,#0f1a2a);border:1px solid rgba(201,168,76,.27);border-radius:8px;padding:16px;margin-top:16px}
+.infobox{font-size:12px;color:#6070a0;padding:10px 14px;background:#0f1520;border-radius:8px;margin-bottom:16px}
+.greenbox{padding:10px 14px;background:#0f2a1a;border-radius:8px;font-size:13px;color:#4caf88;margin-top:12px}
+.subcard{padding:14px;background:#0d1520;border-radius:8px}
+.bestbox{padding:10px 16px;background:#0f2a1a;border-radius:8px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.bestbox-div{border-left:1px solid #1e4030;padding-left:16px}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:#2a3050;border-radius:2px;outline:none;cursor:pointer;display:block;margin-top:8px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#c9a84c;cursor:pointer}
+.range-labels{display:flex;justify-content:space-between;font-size:11px;color:#4a5070;margin-top:4px}
+.tabs{border-bottom:1px solid #1e2840;display:flex}
+.tab{background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;padding:10px 20px;font-family:inherit;font-size:13px;letter-spacing:.05em;color:#5a6080;transition:all .2s;line-height:1.6}
+.tab.on{color:#c9a84c;border-bottom-color:#c9a84c}
+.tab sub{font-size:10px;color:#3a4060;display:block}
+.tab.on sub{color:rgba(201,168,76,.6)}
+.tabpanel{padding:24px;display:none}.tabpanel.on{display:block}
+.barrow{margin-bottom:16px}
+.bartrack{height:6px;background:#1e2840;border-radius:3px;overflow:hidden}
+.barfill{height:100%;border-radius:3px;transition:width .4s}
+.n{font-variant-numeric:tabular-nums}
+.v28{font-size:28px;font-weight:600;margin-bottom:8px}
+.v22{font-size:22px}
+.v22r{font-size:22px;color:#e05555}
+.v36{font-size:36px;font-weight:600}
+.lbl{font-size:12px;color:#8090b0;margin-bottom:4px}
+.sec{font-size:11px;letter-spacing:.15em;color:#c9a84c;margin-bottom:20px}
+.disc{font-size:12px;color:#3a4060;line-height:1.8;margin-bottom:40px}
+canvas{display:block}
+</style>
+</head>
+<body>
+<div style="max-width:760px;margin:0 auto">
+
+  <div style="margin-bottom:36px">
+    <div style="font-size:11px;letter-spacing:.2em;color:#5a6080;margin-bottom:8px">IDECO SIMULATOR</div>
+    <h1>iDeCo 受取シミュレーター</h1>
+    <div style="width:48px;height:1px;background:#c9a84c;margin:16px 0"></div>
+    <p style="color:#8090b0;font-size:14px">一時金・年金・併用の税負担を比較し、手取り最大化の戦略を探ります</p>
+  </div>
+
+  <!-- 基本設定 -->
+  <div class="card">
+    <div class="sec">基本設定</div>
+    <div class="grid2">
+      <div>
+        <div class="lbl">iDeCo 積立総額</div>
+        <div class="v28 n" id="d-amount">5,000,000 円</div>
+        <input type="range" id="s-amount" min="500000" max="100000000" step="500000" value="5000000">
+        <div class="range-labels"><span>50万</span><span>1億</span></div>
+      </div>
+      <div>
+        <div class="lbl">加入年数</div>
+        <div class="v28 n" id="d-years">30 年</div>
+        <input type="range" id="s-years" min="5" max="40" step="1" value="30">
+        <div class="range-labels"><span>5年</span><span>40年</span></div>
+      </div>
+      <div>
+        <div class="lbl">受取開始年齢</div>
+        <div class="v28 n" id="d-age">65 歳</div>
+        <input type="range" id="s-age" min="60" max="75" step="1" value="65">
+        <div class="range-labels"><span>60歳</span><span>75歳</span></div>
+      </div>
+      <div>
+        <div class="lbl">iDeCo以外の年間収入（年金受取時）</div>
+        <div class="v28 n" id="d-other">0 円</div>
+        <input type="range" id="s-other" min="0" max="5000000" step="100000" value="0">
+        <div class="range-labels"><span>0円</span><span>500万円</span></div>
+      </div>
+    </div>
+    <div id="ded-info" style="margin-top:20px;padding:12px 16px;background:#0f1520;border-radius:8px;font-size:13px;color:#6070a0"></div>
+  </div>
+
+  <!-- タブ -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="tabs">
+      <button class="tab on" onclick="switchTab('lump',this)">一時金受取<sub>退職所得扱い</sub></button>
+      <button class="tab" onclick="switchTab('pension',this)">年金受取<sub>雑所得扱い</sub></button>
+      <button class="tab" onclick="switchTab('split',this)">併用受取<sub>最適化</sub></button>
+    </div>
+    <div class="tabpanel on" id="tab-lump">
+      <div class="grid2s" style="margin-bottom:20px">
+        <div><div class="lbl">退職所得控除</div><div class="v22 gold n" id="r-ded"></div></div>
+        <div><div class="lbl">課税退職所得（1/2後）</div><div class="v22 n" id="r-ti"></div></div>
+        <div><div class="lbl">所得税</div><div class="v22r n" id="r-it"></div></div>
+        <div><div class="lbl">住民税（10%）</div><div class="v22r n" id="r-rt"></div></div>
+      </div>
+      <div class="badge">
+        <div class="lbl">手取り総額</div>
+        <div class="v36 gold n" id="r-lnet"></div>
+        <div style="font-size:13px;color:#5a6080;margin-top:4px" id="r-ltax"></div>
+      </div>
+      <div class="greenbox" id="r-zero" style="display:none">✓ 積立額が退職所得控除内のため、税負担ゼロです</div>
+    </div>
+    <div class="tabpanel" id="tab-pension">
+      <div style="margin-bottom:16px">
+        <div class="lbl">年金受取期間</div>
+        <div class="v28 n" id="d-py">10年</div>
+        <input type="range" id="s-py" min="5" max="20" step="1" value="10">
+        <div class="range-labels"><span>5年</span><span>20年</span></div>
+      </div>
+      <div class="infobox">※ 公的年金等控除・基礎控除を考慮。他の年金・給与所得も合算されます。</div>
+      <div class="grid2s" style="margin-bottom:20px">
+        <div><div class="lbl">公的年金等控除（年額）</div><div class="v22 gold n" id="p-pd"></div></div>
+        <div><div class="lbl">課税所得（年額）</div><div class="v22 n" id="p-ti"></div></div>
+        <div><div class="lbl">年間税負担</div><div class="v22r n" id="p-ann"></div></div>
+        <div><div class="lbl" id="p-tlbl">総税負担</div><div class="v22r n" id="p-tot"></div></div>
+      </div>
+      <div class="badge">
+        <div class="lbl" id="p-nlbl">手取り総額</div>
+        <div class="v36 gold n" id="p-net"></div>
+        <div style="font-size:13px;color:#5a6080;margin-top:4px" id="p-taxinfo"></div>
+      </div>
+    </div>
+    <div class="tabpanel" id="tab-split">
+      <div style="margin-bottom:20px">
+        <div class="lbl" id="sp-lbl"></div>
+        <input type="range" id="s-lp" min="10" max="90" step="5" value="50">
+        <div class="range-labels"><span>10%</span><span>90%</span></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div class="lbl">年金受取期間</div>
+        <div class="v28 n" id="d-spy">10年</div>
+        <input type="range" id="s-spy" min="5" max="20" step="1" value="10">
+        <div class="range-labels"><span>5年</span><span>20年</span></div>
+      </div>
+      <div class="grid2s" style="margin-bottom:20px">
+        <div class="subcard">
+          <div style="font-size:11px;color:#c9a84c;margin-bottom:8px;letter-spacing:.1em">一時金部分</div>
+          <div class="lbl">税負担</div><div style="font-size:20px;color:#e05555" class="n" id="sp-ltax"></div>
+        </div>
+        <div class="subcard">
+          <div style="font-size:11px;color:#7cb8e0;margin-bottom:8px;letter-spacing:.1em" id="sp-plbl">年金部分</div>
+          <div class="lbl">税負担</div><div style="font-size:20px;color:#e05555" class="n" id="sp-ptax"></div>
+        </div>
+      </div>
+      <div class="badge">
+        <div class="lbl">手取り総額</div>
+        <div class="v36 gold n" id="sp-net"></div>
+        <div style="font-size:13px;color:#5a6080;margin-top:4px" id="sp-info"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3方式比較 -->
+  <div class="card">
+    <div class="sec">3方式 手取り比較</div>
+    <div id="compare"></div>
+  </div>
+
+  <!-- 最適割合チャート -->
+  <div class="card">
+    <div class="sec">一時金割合 vs 手取り額</div>
+    <div style="font-size:12px;color:#5a6080;margin-bottom:16px">0〜100%の全割合を一括計算 — ピークが最適な受取比率です</div>
+    <div class="bestbox">
+      <div>
+        <div style="font-size:11px;color:#4caf88;letter-spacing:.1em">最適割合</div>
+        <div style="font-size:22px;font-weight:600;color:#4caf88" class="n" id="best-pct">−</div>
+      </div>
+      <div class="bestbox-div">
+        <div style="font-size:11px;color:#4caf88;letter-spacing:.1em">最大手取り</div>
+        <div style="font-size:22px;font-weight:600;color:#4caf88" class="n" id="best-net">−</div>
+      </div>
+    </div>
+    <div style="width:100%;overflow:hidden">
+      <canvas id="chart"></canvas>
+    </div>
+    <div style="font-size:11px;color:#3a4060;margin-top:8px" id="chart-note"></div>
+  </div>
+
+  <div class="disc">※ 本シミュレーターは概算です。2024年税制に基づく試算であり、実際の税額は個人の状況により異なります。退職金との合算、2023年改正（退職所得控除5年ルール）等は考慮していません。税理士等の専門家にご相談ください。</div>
+</div>
+
+<script>
+const BRACKETS=[
+  {l:1950000,r:.05,d:0},{l:3300000,r:.10,d:97500},{l:6950000,r:.20,d:427500},
+  {l:9000000,r:.23,d:636000},{l:18000000,r:.33,d:1536000},
+  {l:40000000,r:.40,d:2796000},{l:Infinity,r:.45,d:4796000}
+];
+function incomeTax(ti){
+  if(ti<=0)return 0;
+  for(const b of BRACKETS)if(ti<=b.l)return Math.floor(ti*b.r-b.d);
+  return 0;
+}
+function retDed(y){return y<=20?y*400000:8000000+(y-20)*700000}
+function calcLump(amt,y){
+  const ded=retDed(y);
+  const ti=Math.max(0,Math.floor((amt-ded)/2));
+  const it=incomeTax(ti),rt=Math.floor(ti*.1);
+  return{ded,ti,it,rt,total:it+rt};
+}
+function calcPen(annual,other,age){
+  let pd;
+  if(age<65){
+    if(annual<=700000)pd=annual;
+    else if(annual<=1299999)pd=700000;
+    else if(annual<=4100000)pd=Math.floor(annual*.25+375000);
+    else if(annual<=7700000)pd=Math.floor(annual*.15+785000);
+    else pd=Math.floor(annual*.05+1555000);
+  }else{
+    if(annual<=1100000)pd=annual;
+    else if(annual<=3300000)pd=1100000;
+    else if(annual<=4100000)pd=Math.floor(annual*.25+275000);
+    else if(annual<=7700000)pd=Math.floor(annual*.15+685000);
+    else pd=Math.floor(annual*.05+1455000);
+  }
+  const pi=Math.max(0,annual-pd);
+  const taxable=Math.max(0,pi+other-480000);
+  const it=incomeTax(taxable),rt=Math.floor(taxable*.1);
+  return{pd,taxable,it,rt,total:it+rt};
+}
+
+const S={amount:5000000,years:30,age:65,other:0,py:10,lp:50,spy:10};
+const fmt=n=>Math.round(n).toLocaleString('ja-JP');
+const $=id=>document.getElementById(id);
+
+function switchTab(name,btn){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  $('tab-'+name).classList.add('on');
+}
+
+function drawChart(){
+  const wrap=$('chart').parentElement;
+  const W=wrap.clientWidth||700, H=220;
+  const c=$('chart');
+  c.width=W; c.height=H;
+  const ctx=c.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const PAD={t:20,r:20,b:44,l:64};
+  const cw=W-PAD.l-PAD.r, ch=H-PAD.t-PAD.b;
+
+  let bestP=0,bestN=-Infinity;
+  const pts=[];
+  for(let p=0;p<=100;p+=2){
+    const lA=Math.floor(S.amount*p/100);
+    const pA=S.amount-lA;
+    const lT=calcLump(lA,S.years);
+    const ann=S.spy>0?Math.floor(pA/S.spy):0;
+    const pT=calcPen(ann,S.other,S.age);
+    const net=S.amount-lT.total-pT.total*S.spy;
+    if(net>bestN){bestN=net;bestP=p;}
+    pts.push({p,net});
+  }
+
+  const nets=pts.map(d=>d.net);
+  const minV=Math.min(...nets),maxV=Math.max(...nets);
+  const rng=maxV-minV||1;
+  const lo=minV-rng*.08,hi=maxV+rng*.08;
+  const px=p=>PAD.l+p/100*cw;
+  const py=v=>PAD.t+ch-(v-lo)/(hi-lo)*ch;
+
+  // グリッド & Y軸
+  ctx.strokeStyle='#1e2840';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const v=lo+(hi-lo)*i/4;
+    const y=py(v);
+    ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+cw,y);ctx.stroke();
+    ctx.fillStyle='#5a6080';ctx.font='11px sans-serif';ctx.textAlign='right';
+    ctx.fillText(Math.round(v/10000)+'万',PAD.l-6,y+4);
+  }
+  // X軸ラベル
+  ctx.fillStyle='#5a6080';ctx.font='11px sans-serif';ctx.textAlign='center';
+  [0,20,40,60,80,100].forEach(p=>ctx.fillText(p+'%',px(p),H-PAD.b+16));
+  ctx.fillText('一時金割合',W/2,H-4);
+
+  // 最適ライン
+  ctx.strokeStyle='#4caf88';ctx.lineWidth=1.5;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(px(bestP),PAD.t);ctx.lineTo(px(bestP),PAD.t+ch);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#4caf88';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+  ctx.fillText('最適',px(bestP),PAD.t-4);
+
+  // 折れ線
+  ctx.strokeStyle='#a084c0';ctx.lineWidth=2.5;ctx.lineJoin='round';
+  ctx.beginPath();
+  pts.forEach((d,i)=>{i===0?ctx.moveTo(px(d.p),py(d.net)):ctx.lineTo(px(d.p),py(d.net));});
+  ctx.stroke();
+
+  // ピーク点
+  ctx.fillStyle='#c9a84c';
+  ctx.beginPath();ctx.arc(px(bestP),py(bestN),5,0,Math.PI*2);ctx.fill();
+
+  $('best-pct').textContent=`一時金 ${bestP}% / 年金 ${100-bestP}%`;
+  $('best-net').textContent=`${fmt(bestN)}円`;
+  $('chart-note').textContent=`※ 年金受取期間${S.spy}年・他収入${fmt(S.other)}円・受取年齢${S.age}歳の条件で計算`;
+}
+
+function update(){
+  const{amount:amt,years:y,age,other,py,lp,spy}=S;
+
+  $('d-amount').textContent=fmt(amt)+' 円';
+  $('d-years').textContent=y+' 年';
+  $('d-age').textContent=age+' 歳';
+  $('d-other').textContent=fmt(other)+' 円';
+  $('d-py').textContent=`${py}年（年 ${fmt(Math.floor(amt/py))}円）`;
+  $('d-spy').textContent=py+'年';
+
+  const ded=retDed(y);
+  $('ded-info').innerHTML=`退職所得控除額（加入${y}年）：<span class="gold n">${fmt(ded)}円</span>`+
+    (ded>=amt?' <span class="green">← 一時金全額が控除内 ✓</span>':'');
+
+  // 一時金
+  const L=calcLump(amt,y);
+  $('r-ded').textContent=`−${fmt(L.ded)}円`;
+  $('r-ti').textContent=`${fmt(L.ti)}円`;
+  $('r-it').textContent=`${fmt(L.it)}円`;
+  $('r-rt').textContent=`${fmt(L.rt)}円`;
+  const lnet=amt-L.total;
+  $('r-lnet').textContent=`${fmt(lnet)}円`;
+  $('r-ltax').textContent=`税負担：${fmt(L.total)}円（${L.total>0?((L.total/amt)*100).toFixed(1):'0.0'}%）`;
+  $('r-zero').style.display=L.ded>=amt?'block':'none';
+
+  // 年金
+  const P=calcPen(Math.floor(amt/py),other,age);
+  $('p-pd').textContent=`−${fmt(P.pd)}円`;
+  $('p-ti').textContent=`${fmt(P.taxable)}円`;
+  $('p-ann').textContent=`${fmt(P.total)}円`;
+  $('p-tlbl').textContent=`総税負担（${py}年間）`;
+  $('p-tot').textContent=`${fmt(P.total*py)}円`;
+  $('p-nlbl').textContent=`手取り総額（${py}年間）`;
+  const pnet=amt-P.total*py;
+  $('p-net').textContent=`${fmt(pnet)}円`;
+  $('p-taxinfo').textContent=`税負担：${fmt(P.total*py)}円（${((P.total*py/amt)*100).toFixed(1)}%）`;
+
+  // 併用
+  const lA=Math.floor(amt*lp/100),pA=amt-lA;
+  const LT=calcLump(lA,y);
+  const PT=calcPen(Math.floor(pA/spy),other,age);
+  const ttax=LT.total+PT.total*spy;
+  const spnet=amt-ttax;
+  $('sp-lbl').innerHTML=`一時金：<span class="gold">${lp}%</span>（${fmt(lA)}円）　年金：<span style="color:#7cb8e0">${100-lp}%</span>（${fmt(pA)}円）`;
+  $('sp-ltax').textContent=`${fmt(LT.total)}円`;
+  $('sp-plbl').textContent=`年金部分（${spy}年間合計）`;
+  $('sp-ptax').textContent=`${fmt(PT.total*spy)}円`;
+  $('sp-net').textContent=`${fmt(spnet)}円`;
+  $('sp-info').textContent=`総税負担：${fmt(ttax)}円（${((ttax/amt)*100).toFixed(1)}%）`;
+
+  // 比較
+  const best3=Math.max(lnet,pnet,spnet);
+  $('compare').innerHTML=[
+    {label:'一時金受取',net:lnet,color:'#c9a84c'},
+    {label:`年金受取（${py}年）`,net:pnet,color:'#7cb8e0'},
+    {label:`併用（一時金${lp}%）`,net:spnet,color:'#a084c0'},
+  ].map(r=>{
+    const pct=(r.net/amt*100);
+    return `<div class="barrow">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px">
+        <span>${r.label}${r.net===best3?' 👑':''}</span>
+        <span class="n" style="color:${r.color}">${fmt(r.net)}円</span>
+      </div>
+      <div class="bartrack"><div class="barfill" style="width:${pct}%;background:${r.color}"></div></div>
+      <div style="font-size:11px;color:#4a5070;margin-top:4px">手取り率 ${pct.toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  drawChart();
+}
+
+[['s-amount','amount'],['s-years','years'],['s-age','age'],['s-other','other'],
+ ['s-py','py'],['s-lp','lp'],['s-spy','spy']].forEach(([id,key])=>{
+  $(id).addEventListener('input',e=>{S[key]=+e.target.value;update();});
+});
+window.addEventListener('resize',drawChart);
+update();
+</script>
+</body>
+</html>
